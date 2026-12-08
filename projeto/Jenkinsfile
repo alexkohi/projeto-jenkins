@@ -27,7 +27,31 @@ pipeline {
       }
     }
 
-    stage('2. Build da Imagem') {
+    stage('2. Cobertura de Código') {
+      steps {
+        dir('projeto') {
+          sh '''
+            npm_config_cache=/tmp/.npm npx --yes c8 \
+              --include="src/**/*.js" \
+              --check-coverage \
+              --lines 80 \
+              --functions 80 \
+              --branches 80 \
+              --reporter=text \
+              --reporter=html \
+              --reporter=lcov \
+              node --test tests/*.test.js
+          '''
+        }
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: 'projeto/coverage/**', allowEmptyArchive: true
+        }
+      }
+    }
+
+    stage('3. Build da Imagem') {
       steps {
         dir('projeto') {
           sh """
@@ -40,7 +64,7 @@ pipeline {
       }
     }
 
-    stage('3. Deploy em Produção') {
+    stage('4. Deploy em Produção') {
       steps {
         sh """
           set -e
